@@ -1,0 +1,68 @@
+name: Build Windows installer
+
+# Runs only when started by hand, or by a push to the `installer` branch whose commit message
+# contains [build]. Other pushes skip the job and use no Actions minutes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [installer]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Workhand + build tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install . pyinstaller pytest
+
+      - name: Tests
+        continue-on-error: true
+        env:
+          WORKHAND_HOME: ${{ runner.temp }}\workhand-test
+        run: python -m pytest -q
+
+      - name: Read version
+        id: ver
+        shell: bash
+        run: echo "v=$(python -c 'import workhand; print(workhand.__version__)')" >> "$GITHUB_OUTPUT"
+
+      - name: Make icon
+        run: python packaging/make_icon.py
+
+      - name: PyInstaller
+        run: pyinstaller packaging/workhand.spec --noconfirm --distpath dist --workpath build
+
+      - name: Smoke test the built app
+        env:
+          WORKHAND_HOME: ${{ runner.temp }}\workhand-smoke
+        run: |
+          dist\Workhand\workhand-cli.exe --version
+          dist\Workhand\workhand-cli.exe doctor
+
+      - name: Inno Setup
+        env:
+          WH_VERSION: ${{ steps.ver.outputs.v }}
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc packaging\installer.iss
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Workhand-Setup-${{ steps.ver.outputs.v }}
+          path: dist/Workhand-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 30

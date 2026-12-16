@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workhand · Approval needed</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="approve" id="root">
+  <header>
+    <div class="logo"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 11V5.5a1.5 1.5 0 0 1 3 0V10h.5V4a1.5 1.5 0 0 1 3 0v6h.5V5.5a1.5 1.5 0 0 1 3 0v8.2c0 4-2.7 7.3-6.5 7.3-2.4 0-4-1-5.3-2.8L3.5 14a1.5 1.5 0 0 1 2.4-1.8L8 14.5z"/></svg></div>
+    <div>
+      <h1>Approval needed</h1>
+      <div class="muted" style="font-size:12px">Workhand is waiting for your decision</div>
+    </div>
+    <div class="ring" title="Auto-deny countdown">
+      <svg width="44" height="44"><circle cx="22" cy="22" r="19" stroke="rgba(127,127,127,.2)" stroke-width="4" fill="none"/>
+        <circle id="arc" cx="22" cy="22" r="19" stroke="#6366f1" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="0"/></svg>
+      <span id="secs">–</span>
+    </div>
+  </header>
+  <div id="body" class="muted">Loading…</div>
+</div>
+
+<script>
+const rid = location.pathname.split("/").pop();
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let req = null, finished = false, total = 120;
+
+const LABEL = { once: "Allow once", session: "Allow for this session", always: "Always allow", deny: "Deny" };
+const RISKTXT = { YELLOW: "Needs your OK", RED: "Risky", CRITICAL: "Dangerous" };
+
+function colorDiff(text) {
+  return esc(text).split("\n").map(l =>
+    l.startsWith("+") && !l.startsWith("+++") ? `<span class="add">${l}</span>` :
+    l.startsWith("-") && !l.startsWith("---") ? `<span class="del">${l}</span>` :
+    (l.startsWith("@@") || l.startsWith("+++") || l.startsWith("---")) ? `<span class="hdr">${l}</span>` : l).join("\n");
+}
+
+async function api(path, opts) {
+  const r = await fetch(path, Object.assign({ credentials: "same-origin", headers: { "Content-Type": "application/json" } }, opts || {}));
+  return r.json();
+}
+
+function render() {
+  const r = req;
+  document.documentElement.dataset.theme = localStorage.getItem("wh-theme") || "dark";
+  const lock = r.locked ? `<div class="lockbox"><span>🔒</span><div><b>This touches something Workhand protects.</b><br>
+     Only continue if you really want the AI to do this. Secrets in any output will still be hidden.</div></div>` : "";
+  const hold = r.hold_to_confirm;
+  const btns = r.options.filter(o => o !== "deny").map((o, i) =>
+    `<button class="btn ${i === 0 ? "green" : ""} ${hold ? "hold" : ""}" data-d="${o}">
+       <span class="fill"></span>${hold ? "Hold to " + LABEL[o].toLowerCase() : LABEL[o]}</button>`).join("");
+  $("#body").outerHTML = `<div id="body" style="display:flex;flex-direction:column;gap:14px">
+    <div class="card ask risk-${r.risk}">
+      <div class="who">
+        <span class="chip risk-badge"><span class="dot"></span>${RISKTXT[r.risk] || r.risk}</span>
+        <span class="chip">🤖 ${esc(r.client)}</span>
+        <span class="chip">${r.transport === "local" ? "💻 Local" : "🌐 " + esc(r.transport)}</span>
+        <span class="chip faint">${esc(r.tool)}</span>
+      </div>
+      <div class="summary">${esc(r.summary)}</div>
+      ${r.reasons.length ? `<ul class="reasons">${r.reasons.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${r.detail ? `<pre class="detail">${colorDiff(r.detail)}</pre>` : ""}
+    </div>
+    ${lock}
+    <div class="actions">${btns}<button class="btn danger ${(r.options.length - 1) % 2 === 0 ? "full" : ""}" data-d="deny">Deny</button></div>
+    <div class="hint">${hold ? "Press and hold for 1.5 s — this prevents accidental approval. " : ""}Esc = Deny · no answer = auto-deny</div>
+  </div>`;
+  document.querySelectorAll("[data-d]").forEach(b => {
+    const d = b.dataset.d;
+    if (d !== "deny" && hold) holdButton(b, () => decide(d));
+    else b.addEventListener("click", () => decide(d));
+  });
+}
+
+function holdButton(btn, done) {
+  const fill = btn.querySelector(".fill"); let t0 = 0, raf = 0;
+  const step = (now) => { const p = Math.min(1, (now - t0) / 1500); fill.style.width = (p * 100) + "%";
+    if (p >= 1) { cancel(); done(); } else raf = requestAnimationFrame(step); };
+  const start = (e) => { e.preventDefault(); t0 = performance.now(); raf = requestAnimationFrame(step); };
+  const cancel = () => { cancelAnimationFrame(raf); fill.style.width = "0"; };
+  btn.addEventListener("pointerdown", start);
+  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => btn.addEventListener(ev, cancel));
+}
+
+async function decide(decision) {
+  if (finished) return;
+  finished = true;
+  await api("/api/decide", { method: "POST", body: JSON.stringify({ id: rid, decision }) });
+  closeWith(decision === "deny" ? "🚫" : "✅", decision === "deny" ? "Denied" : "Allowed — the AI can continue");
+}
+
+function closeWith(icon, text) {
+  finished = true;
+  $("#body").outerHTML = `<div id="body" class="card done"><div class="big">${icon}</div><b>${text}</b><span class="muted">This window will close.</span></div>`;
+  setTimeout(() => { try { window.pywebview && window.pywebview.api.close(); } catch (e) {} try { window.close(); } catch (e) {} }, 900);
+}
+
+async function poll() {
+  if (finished) return;
+  const r = await api(`/api/pending/${rid}`);
+  if (r.gone) { closeWith("⏱️", "Already answered or expired"); return; }
+  if (!req) { req = r; total = r.timeout || 120; render(); }
+  const left = r.expires_in;
+  $("#secs").textContent = left;
+  $("#arc").style.strokeDashoffset = 119.4 * (1 - left / total);
+  $("#arc").style.stroke = left < 15 ? "#ef4444" : "#6366f1";
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") decide("deny"); });
+poll(); setInterval(poll, 1000);
+</script>
+</body>
+</html>

@@ -221,3 +221,35 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Workhand ---
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+
+# Never commit secrets or local Workhand data
+.env
+.env.*
+secrets.json
+config.json
+audit.jsonl
+undo.jsonl
+backups/
+PAUSED
+runtime.json
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+packaging/workhand.ico
+!packaging/workhand.spec

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workhand · Dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 11V5.5a1.5 1.5 0 0 1 3 0V10h.5V4a1.5 1.5 0 0 1 3 0v6h.5V5.5a1.5 1.5 0 0 1 3 0v8.2c0 4-2.7 7.3-6.5 7.3-2.4 0-4-1-5.3-2.8L3.5 14a1.5 1.5 0 0 1 2.4-1.8L8 14.5z"/></svg></div>
+      <div><b>Workhand</b><small id="ver">PC control for any AI</small></div>
+    </div>
+    <button class="nav on" data-s="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Overview<span class="count" id="pendCount" hidden>0</span></button>
+    <button class="nav" data-s="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Activity</button>
+    <button class="nav" data-s="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg>Undo &amp; backups</button>
+    <button class="nav" data-s="security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Security &amp; rules</button>
+    <button class="nav" data-s="remote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>Remote (browser AIs)</button>
+    <button class="nav" data-s="connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Connect an AI</button>
+    <div class="bottom">
+      <button class="btn danger" id="killBtn">⏸ Pause everything</button>
+      <button class="btn ghost" id="themeBtn">◐ Theme</button>
+    </div>
+  </aside>
+
+  <main>
+    <!-- OVERVIEW -->
+    <section id="overview" class="on">
+      <h2>Overview</h2><p class="sub">What your AIs are doing on this PC, right now.</p>
+      <div class="card hero">
+        <div class="status-orb" id="orb"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 11V5.5a1.5 1.5 0 0 1 3 0V10h.5V4a1.5 1.5 0 0 1 3 0v6h.5V5.5a1.5 1.5 0 0 1 3 0v8.2c0 4-2.7 7.3-6.5 7.3-2.4 0-4-1-5.3-2.8L3.5 14a1.5 1.5 0 0 1 2.4-1.8L8 14.5z"/></svg></div>
+        <div class="grow"><h3 id="statusTitle">Active</h3><div class="muted" id="statusSub">AIs can work. Risky actions ask you first.</div></div>
+        <button class="btn primary" id="heroBtn">Pause</button>
+      </div>
+      <div class="card panel conn" style="margin-top:0;margin-bottom:16px">
+        <div class="row"><h4 class="grow" style="margin:0">🔗 Your AI connector address</h4><span class="chip" id="connState"><span class="dot" style="background:var(--faint)"></span>Checking…</span></div>
+        <p class="muted" style="margin:6px 0 12px">Paste this into Claude.ai, Muse or any AI's <b>custom connector</b>. It never changes.</p>
+        <div class="row"><div class="secret grow" id="connUrl">••••••••••••••••••••••••••••••••</div>
+          <button class="btn" id="connShow">Show</button><button class="btn primary" id="connCopy">Copy</button></div>
+        <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn" id="addClaude">➕ Add to Claude Desktop</button><button class="btn ghost" data-go="connect">How to connect →</button></div>
+      </div>
+      <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px">
+        <label class="card stat toggle"><div class="row"><span class="k grow">Visible mode</span><span class="switch"><input type="checkbox" id="pVisible"><span></span></span></div>
+          <span class="muted" style="font-size:13px">AI works only through screen, mouse &amp; keyboard — you see everything.</span></label>
+        <label class="card stat toggle"><div class="row"><span class="k grow">On-screen indicator</span><span class="switch"><input type="checkbox" id="pOverlay"><span></span></span></div>
+          <span class="muted" style="font-size:13px">Glowing border + banner with a Stop button while an AI works.</span></label>
+        <label class="card stat toggle"><div class="row"><span class="k grow">Start with Windows</span><span class="switch"><input type="checkbox" id="pAuto"><span></span></span></div>
+          <span class="muted" style="font-size:13px">Workhand starts quietly in the tray when your PC turns on.</span></label>
+      </div>
+      <div class="grid">
+        <div class="card stat"><span class="k">Actions today</span><span class="v" id="sActions">0</span></div>
+        <div class="card stat"><span class="k">Asked you</span><span class="v" id="sAsked">0</span></div>
+        <div class="card stat"><span class="k">Denied / refused</span><span class="v" id="sDenied">0</span></div>
+        <div class="card stat"><span class="k">Remote</span><span class="v" id="sRemote" style="font-size:20px">Off</span></div>
+      </div>
+      <div class="card panel" id="pendingPanel" hidden><h4>⏳ Waiting for you</h4><div id="pendingList"></div></div>
+      <div class="card panel"><h4>Connected AIs</h4><div id="clients" class="muted">None yet.</div></div>
+      <div class="card panel"><div class="row"><h4 class="grow" style="margin:0">Latest activity</h4><button class="btn ghost" data-go="activity">See all →</button></div><div class="feed" id="feedMini"></div></div>
+    </section>
+
+    <!-- ACTIVITY -->
+    <section id="activity">
+      <h2>Activity</h2><p class="sub">Every action, approval and refusal. Secrets are hidden in this log too.</p>
+      <div class="card panel" style="margin-top:0"><div class="feed" id="feed"></div></div>
+    </section>
+
+    <!-- UNDO -->
+    <section id="undo">
+      <h2>Undo &amp; backups</h2><p class="sub">Workhand backs up files before changing or deleting them. Undo anything here.</p>
+      <div class="card panel" style="margin-top:0"><table><thead><tr><th>When</th><th>What</th><th>Path</th><th></th></tr></thead><tbody id="undoRows"></tbody></table></div>
+    </section>
+
+    <!-- SECURITY -->
+    <section id="security">
+      <h2>Security &amp; rules</h2><p class="sub">Only you can change these. The AI has no access to this page or these settings.</p>
+      <div class="card panel" style="margin-top:0">
+        <div class="form">
+          <div class="field"><label>Allowed folders</label><textarea id="c_allowed_roots" placeholder="Empty = your whole user folder"></textarea><div class="help">One per line. Changes outside these ask with a stronger warning.</div></div>
+          <div class="field"><label>Blocked websites</label><textarea id="c_blocked_domains" placeholder="example.com"></textarea><div class="help">One domain per line (sub-domains included). Opening them needs hold-to-confirm.</div></div>
+          <div class="field"><label>Locked paths (secrets)</label><textarea id="c_locked_patterns"></textarea><div class="help">Wildcards: ** = any folders, * = any name.</div></div>
+          <div class="field"><label>Unlocked exceptions</label><textarea id="c_unlocked_patterns" placeholder="~/projects/demo/.env"></textarea><div class="help">Paths you allow even though they match a lock.</div></div>
+          <div class="field"><label>Windows hidden from screenshots</label><textarea id="c_screen_blackout_titles"></textarea><div class="help">Title contains any of these → blacked out &amp; can't be clicked.</div></div>
+          <div class="field"><label>System folders (critical)</label><textarea id="c_system_paths"></textarea></div>
+          <div class="field"><label>Approval timeout (seconds)</label><input type="number" id="c_approval_timeout_sec" min="15" max="900"></div>
+          <div class="field"><label>Max actions per minute</label><input type="number" id="c_max_actions_per_minute" min="5" max="600"></div>
+        </div>
+        <div class="row" style="margin-top:16px"><button class="btn primary" id="saveCfg">Save settings</button><button class="btn ghost" id="forgetSession">Forget "allow for session" answers</button></div>
+      </div>
+      <div class="card panel"><h4>Always-allow rules</h4><table><thead><tr><th>Tool</th><th>Exact action</th><th>Added</th><th></th></tr></thead><tbody id="ruleRows"></tbody></table></div>
+    </section>
+
+    <!-- REMOTE -->
+    <section id="remote">
+      <h2>Remote mode</h2><p class="sub">Let browser-based AIs (Muse and others) reach Workhand through a secure tunnel with a permanent address.</p>
+      <div id="remoteUnavailable" class="card panel" style="margin-top:0" hidden>Remote mode runs inside the Workhand app. Start it with <code>workhand app</code> (or the Workhand shortcut).</div>
+      <div id="remoteBox">
+        <div class="card hero" style="margin-top:0">
+          <div class="status-orb paused" id="rOrb"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
+          <div class="grow"><h3 id="rTitle">Remote is off</h3><div class="muted" id="rSub">Only local apps on this PC can use Workhand.</div></div>
+          <button class="btn primary" id="rToggle">Turn on</button>
+        </div>
+        <div class="card panel">
+          <h4>Tunnel settings</h4>
+          <div class="form">
+            <div class="field"><label>Tunnel type</label><select id="r_provider">
+              <option value="relay">Workhand Relay — permanent address, zero setup (recommended)</option>
+              <option value="cloudflare">Cloudflare named tunnel — permanent address on your own domain</option>
+              <option value="ngrok">ngrok static domain — permanent free address</option>
+              <option value="quick">Quick tunnel — temporary, changes every time</option></select></div>
+            <div class="field" id="hostField"><label>Public address (hostname)</label><input id="r_public_hostname" placeholder="workhand.yourdomain.com"><div class="help">Cloudflare: the hostname you routed to this tunnel. ngrok: your static domain.</div></div>
+            <div class="field"><label>Auto turn off after (minutes)</label><input type="number" id="r_auto_off_minutes" min="0"><div class="help">0 = stay on until you turn it off.</div></div>
+            <div class="field"><label>Turn on with the app</label><label class="row" style="font-weight:400"><span class="switch"><input type="checkbox" id="r_start_with_app"><span></span></span> Start the tunnel whenever Workhand starts</label></div>
+            <div class="field full" id="cfTokenField"><label>Cloudflare tunnel token</label><div class="row"><input type="password" id="cfToken" placeholder="Paste the token from Cloudflare Zero Trust → Tunnels" autocomplete="off"><button class="btn" id="saveToken">Save token</button></div><div class="help" id="cfTokenState">Stored only on this PC (secrets.json). Never shown again, never logged.</div></div>
+          </div>
+          <div class="row" style="margin-top:14px"><button class="btn primary" id="saveRemote">Save tunnel settings</button></div>
+        </div>
+        <div class="card panel">
+          <h4>Connector address for your AI</h4>
+          <p class="muted" style="margin-top:0">Paste this into the AI's MCP connector settings. It contains your access key — treat it like a password.</p>
+          <div class="row"><button class="btn" id="reveal">Show connector address</button><button class="btn" id="copyUrl" hidden>Copy</button><button class="btn danger" id="rotate">New access key</button></div>
+          <div id="connBox" style="margin-top:12px" hidden></div>
+        </div>
+        <div class="card panel" id="cfGuide"><h4>One-time setup (Cloudflare, permanent address)</h4><ol class="steps">
+          <li>Add your domain to Cloudflare (free plan is fine).</li>
+          <li>Open <a href="https://one.dash.cloudflare.com/" target="_blank">Cloudflare Zero Trust</a> → Networks → Tunnels → <b>Create a tunnel</b> (Cloudflared).</li>
+          <li>Copy the tunnel <b>token</b> and paste it above → Save token.</li>
+          <li>In the tunnel's <b>Public Hostname</b> tab, add e.g. <code>workhand.yourdomain.com</code> → service <code id="svcUrl">http://localhost:8765</code>.</li>
+          <li>Enter the same hostname above, save, then <b>Turn on</b>. The address never changes.</li>
+          <li>Install cloudflared once: <code>winget install Cloudflare.cloudflared</code></li></ol></div>
+      </div>
+    </section>
+
+    <!-- CONNECT -->
+    <section id="connect">
+      <h2>Connect an AI</h2><p class="sub">Copy your connector address once, paste it into your AI — done. No commands needed.</p>
+      <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="card stat"><span class="k">Claude.ai (web / phone)</span><ol class="steps">
+          <li>Open <a href="https://claude.ai/settings/connectors" target="_blank">Settings → Connectors</a></li>
+          <li>Click <b>Add custom connector</b></li><li>Name: <b>Workhand</b>, URL: paste your address</li><li>Click <b>Add</b>, then turn it on in a chat</li></ol></div>
+        <div class="card stat"><span class="k">Muse &amp; other browser AIs</span><ol class="steps">
+          <li>Open the AI's <b>Connectors / MCP</b> settings</li><li>Choose <b>Add custom connector</b> (remote MCP / URL)</li>
+          <li>Paste your address</li><li>Save — ask it to "check Workhand status"</li></ol></div>
+        <div class="card stat"><span class="k">Claude Desktop (this PC)</span><ol class="steps">
+          <li>Click the button below</li><li>Fully quit Claude Desktop (tray → Quit)</li><li>Open it again — Workhand appears in the tools menu</li></ol>
+          <button class="btn primary" id="addClaude2" style="margin-top:auto">➕ Add to Claude Desktop</button></div>
+      </div>
+      <div class="card panel"><h4>Your address</h4><div class="row"><div class="secret grow" id="connUrl2">••••••••••••••••</div><button class="btn primary" id="connCopy2">Copy</button></div>
+        <p class="faint" style="margin-bottom:0">It contains your private access key — treat it like a password. Made a mistake? Remote → <b>New access key</b> cancels the old address.</p></div>
+      <div class="card panel"><h4>Try it</h4><p class="muted" style="margin:0">Ask your AI: <i>"Check Workhand status"</i>, then <i>"Take a screenshot and tell me what's open"</i>, then <i>"Open Notepad and type hello"</i>. You'll see the mouse move and an approval popup when needed.</p></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api = async (path, opts = {}) => (await fetch(path, { credentials: "same-origin", headers: { "Content-Type": "application/json" }, ...opts })).json();
+const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body || {}) });
+const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2600); };
+const fmtT = (ts) => new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const fmtD = (ts) => new Date(ts * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+let state = {}, connUrl = "";
+
+// theme
+const setTheme = (t) => { document.documentElement.dataset.theme = t; localStorage.setItem("wh-theme", t); };
+setTheme(localStorage.getItem("wh-theme") || "dark");
+$("#themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+
+// nav
+function go(s) { $$(".nav").forEach(n => n.classList.toggle("on", n.dataset.s === s)); $$("section").forEach(x => x.classList.toggle("on", x.id === s));
+  if (s === "undo") loadUndo(); if (s === "security") loadCfg(); if (s === "remote") loadRemoteCfg(); }
+$$(".nav").forEach(n => n.onclick = () => go(n.dataset.s));
+$$("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+
+// state
+async function refresh() {
+  state = await api("/api/state");
+  if (state.error) return;
+  $("#ver").textContent = "v" + state.version + " · " + (state.mode === "app" ? "app" : "local");
+  const p = state.paused;
+  $("#orb").classList.toggle("paused", p);
+  $("#statusTitle").textContent = p ? "Paused" : "Active";
+  $("#statusSub").textContent = p ? "Kill switch is on. Every AI action is refused until you resume." : "AIs can work. Risky actions ask you first.";
+  $("#heroBtn").textContent = p ? "Resume" : "Pause";
+  $("#killBtn").textContent = p ? "▶ Resume Workhand" : "⏸ Pause everything";
+  const pend = state.pending || [];
+  $("#pendCount").hidden = !pend.length; $("#pendCount").textContent = pend.length;
+  $("#pendingPanel").hidden = !pend.length;
+  $("#pendingList").innerHTML = pend.map(r => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--card-b)">
+     <span class="chip risk-badge risk-${r.risk}"><span class="dot"></span>${r.risk}</span>
+     <div class="grow"><b>${esc(r.summary)}</b><div class="faint" style="font-size:12px">${esc(r.client)} · ${r.expires_in}s left</div></div>
+     <a class="btn" href="/approve/${r.id}" target="_blank">Review</a></div>`).join("");
+  const cl = state.clients || [];
+  $("#clients").innerHTML = cl.length ? cl.map(c => `<span class="chip" style="margin:0 6px 6px 0">🤖 ${esc(c.name)} · ${esc(c.transport)} · ${fmtT(c.last_seen)}</span>`).join("") : "None yet.";
+  const rm = state.remote || {};
+  $("#sRemote").textContent = !rm.available ? "Local only" : rm.running ? "On" : "Off";
+  renderRemote(rm);
+  renderPrefs();
+  if (state.http_port) { $("#svcUrl").textContent = `http://localhost:${state.http_port}`; $("#localUrl").textContent = `http://127.0.0.1:${state.http_port}/mcp`; }
+}
+async function togglePause() { await post(state.paused ? "/api/resume" : "/api/pause"); toast(state.paused ? "Resumed" : "Paused — all AI actions stopped"); refresh(); }
+$("#killBtn").onclick = togglePause; $("#heroBtn").onclick = togglePause;
+
+// activity
+const EV = { auto: "ev-auto", allowed: "ev-allowed", asked: "ev-asked", denied: "ev-denied", refused: "ev-refused" };
+const EVTXT = { auto: "ran", allowed: "allowed", asked: "asked you", denied: "denied", refused: "refused" };
+function feedHtml(items) {
+  if (!items.length) return `<div class="empty">Nothing yet. When an AI uses Workhand, it shows up here.</div>`;
+  return items.map(e => `<div class="it"><span class="t">${fmtT(e.ts)}</span><span class="dot ${EV[e.event] || "ev-other"}"></span>
+     <div class="what">${esc(e.summary || e.event.replaceAll("_", " "))}<small>${esc([e.client, EVTXT[e.event] || e.event, e.by, e.why].filter(Boolean).join(" · "))}</small></div>
+     ${e.risk ? `<span class="chip risk-badge risk-${e.risk}"><span class="dot"></span>${e.risk}</span>` : "<span></span>"}</div>`).join("");
+}
+async function loadActivity() {
+  const { items = [] } = await api("/api/activity");
+  const rev = items.slice().reverse();
+  $("#feed").innerHTML = feedHtml(rev); $("#feedMini").innerHTML = feedHtml(rev.slice(0, 8));
+  const today = new Date(); today.setHours(0, 0, 0, 0); const t0 = today.getTime() / 1000;
+  const td = items.filter(e => e.ts >= t0);
+  $("#sActions").textContent = td.filter(e => e.event === "auto" || e.event === "allowed").length;
+  $("#sAsked").textContent = td.filter(e => e.event === "asked").length;
+  $("#sDenied").textContent = td.filter(e => e.event === "denied" || e.event === "refused").length;
+}
+
+// undo
+const KIND = { overwrite: "File changed", create: "File created", move: "Moved", delete: "Deleted" };
+async function loadUndo() {
+  const { items = [] } = await api("/api/undo");
+  $("#undoRows").innerHTML = items.length ? items.map(u => `<tr><td class="faint">${fmtD(u.ts)}</td><td>${KIND[u.kind] || u.kind}</td>
+     <td style="word-break:break-all"><code>${esc(u.path || (u.src + " → " + u.dst))}</code></td>
+     <td>${u.undone ? '<span class="faint">undone</span>' : `<button class="btn" data-undo="${u.id}">Undo</button>`}</td></tr>`).join("")
+     : `<tr><td colspan="4" class="empty">No changes yet.</td></tr>`;
+  $$("[data-undo]").forEach(b => b.onclick = async () => { const r = await post(`/api/undo/${b.dataset.undo}`); toast(r.result || r.error); loadUndo(); });
+}
+
+// settings
+const LISTS = ["allowed_roots", "blocked_domains", "locked_patterns", "unlocked_patterns", "screen_blackout_titles", "system_paths"];
+const NUMS = ["approval_timeout_sec", "max_actions_per_minute"];
+async function loadCfg() {
+  const d = await api("/api/config");
+  LISTS.forEach(k => $("#c_" + k).value = (d.config[k] || []).join("\n"));
+  NUMS.forEach(k => $("#c_" + k).value = d.config[k]);
+  $("#ruleRows").innerHTML = d.rules.length ? d.rules.map((r, i) => `<tr><td><code>${esc(r.tool)}</code></td><td style="word-break:break-all"><code>${esc(r.fingerprint.split(":").slice(1).join(":"))}</code></td>
+     <td class="faint">${fmtD(r.created)}</td><td><button class="btn danger" data-rule="${i}">Remove</button></td></tr>`).join("")
+     : `<tr><td colspan="4" class="empty">No always-allow rules. They appear when you click "Always allow".</td></tr>`;
+  $$("[data-rule]").forEach(b => b.onclick = async () => { await api(`/api/rules/${b.dataset.rule}`, { method: "DELETE" }); toast("Rule removed"); loadCfg(); });
+}
+$("#saveCfg").onclick = async () => {
+  const config = {};
+  LISTS.forEach(k => config[k] = $("#c_" + k).value.split("\n").map(s => s.trim()).filter(Boolean));
+  NUMS.forEach(k => config[k] = parseInt($("#c_" + k).value, 10));
+  const r = await post("/api/config", { config }); toast(r.ok ? "Settings saved" : r.error);
+};
+$("#forgetSession").onclick = async () => { await post("/api/forget-session"); toast("Session answers cleared"); };
+
+// remote
+async function loadRemoteCfg() {
+  const d = await api("/api/config");
+  ["provider", "public_hostname", "auto_off_minutes"].forEach(k => $("#r_" + k).value = d.remote[k] ?? "");
+  $("#r_start_with_app").checked = !!d.remote.start_with_app;
+  provUi();
+}
+function provUi() { const v = $("#r_provider").value; $("#cfTokenField").hidden = v !== "cloudflare"; $("#cfGuide").hidden = v !== "cloudflare"; $("#hostField").hidden = v === "relay"; }
+$("#r_provider").onchange = provUi;
+$("#saveRemote").onclick = async () => {
+  const remote = { provider: $("#r_provider").value, public_hostname: $("#r_public_hostname").value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, ""),
+                   auto_off_minutes: parseInt($("#r_auto_off_minutes").value || "0", 10), start_with_app: $("#r_start_with_app").checked };
+  const r = await post("/api/config", { remote }); toast(r.ok ? "Tunnel settings saved" : r.error);
+};
+$("#saveToken").onclick = async () => { const r = await post("/api/remote/set-token", { token: $("#cfToken").value.trim() }); $("#cfToken").value = ""; toast(r.message || r.error); refresh(); };
+function renderRemote(rm) {
+  $("#remoteUnavailable").hidden = !!rm.available; $("#remoteBox").hidden = !rm.available;
+  if (!rm.available) return;
+  $("#rOrb").classList.toggle("paused", !rm.running);
+  $("#rTitle").textContent = rm.running ? "Remote is ON" : "Remote is off";
+  $("#rSub").textContent = rm.running ? `${rm.public_url || "Starting…"}${rm.auto_off_at ? " · turns off at " + fmtT(rm.auto_off_at) : ""}` : (rm.error || "Only local apps on this PC can use Workhand.");
+  $("#rToggle").textContent = rm.running ? "Turn off" : "Turn on";
+  $("#cfTokenState").textContent = rm.has_cloudflare_token ? "✅ Token saved on this PC. Paste a new one only to replace it." : "Stored only on this PC (secrets.json). Never shown again, never logged.";
+}
+$("#rToggle").onclick = async () => { const r = await post(state.remote.running ? "/api/remote/stop" : "/api/remote/start"); if (r.error) toast(r.error); refresh(); };
+$("#reveal").onclick = async () => {
+  const r = await post("/api/remote/connection");
+  if (r.error) return toast(r.error);
+  connUrl = r.url || "";
+  $("#connBox").hidden = false; $("#copyUrl").hidden = !connUrl;
+  $("#connBox").innerHTML = `${connUrl ? `<div class="field"><label>Connector URL (key inside)</label><div class="secret">${esc(connUrl)}</div></div>` : `<div class="muted">${esc(r.note || "")}</div>`}
+     <div class="field" style="margin-top:10px"><label>Or: URL + header</label><div class="secret">${esc(r.base_url || "")}<br>Authorization: Bearer ${esc(r.key)}</div></div>
+     <div class="help" style="margin-top:6px">${esc(r.note || "")}</div>`;
+  setTimeout(() => { $("#connBox").hidden = true; $("#connBox").innerHTML = ""; $("#copyUrl").hidden = true; }, 60000);
+};
+$("#copyUrl").onclick = async () => { await navigator.clipboard.writeText(connUrl); toast("Copied. Paste it only into your AI's connector settings."); };
+$("#rotate").onclick = async () => { if (!confirm("Make a new access key? Every connected AI will need the new address.")) return; const r = await post("/api/remote/rotate-key"); toast(r.message || r.error); };
+
+// connector address + prefs
+let fullUrl = "", shown = false;
+const mask = (u) => u ? u.replace(/\/k\/[^/]+\//, "/k/••••••••••••/") : "Turn Remote on to get your address";
+async function loadConn() {
+  const r = await post("/api/remote/connection");
+  fullUrl = r.url || "";
+  ["#connUrl", "#connUrl2"].forEach(id => $(id).textContent = shown ? (fullUrl || r.note) : mask(fullUrl));
+}
+$("#connShow").onclick = () => { shown = !shown; $("#connShow").textContent = shown ? "Hide" : "Show"; loadConn(); if (shown) setTimeout(() => { shown = false; $("#connShow").textContent = "Show"; loadConn(); }, 30000); };
+const copyConn = async () => { if (!fullUrl) return toast("Turn Remote on first (Remote tab)."); await navigator.clipboard.writeText(fullUrl); toast("Copied ✅ Paste it into your AI's custom connector."); };
+$("#connCopy").onclick = copyConn; $("#connCopy2").onclick = copyConn;
+const addClaude = async () => { const r = await post("/api/claude-desktop"); toast(r.message || r.error); };
+$("#addClaude").onclick = addClaude; $("#addClaude2").onclick = addClaude;
+[["#pVisible", "visible_mode"], ["#pOverlay", "show_overlay"], ["#pAuto", "autostart"]].forEach(([id, key]) =>
+  $(id).onchange = async (e) => { await post("/api/prefs", { [key]: e.target.checked }); toast("Saved"); refresh(); });
+function renderPrefs() {
+  if (document.activeElement && document.activeElement.type === "checkbox") return;
+  $("#pVisible").checked = !!state.visible_mode; $("#pOverlay").checked = !!state.show_overlay; $("#pAuto").checked = !!state.autostart;
+  const rm = state.remote || {};
+  const st = !rm.available ? ["var(--faint)", "Local only (start the Workhand app)"] : rm.connected ? ["var(--green)", "Online"] : rm.running ? ["var(--yellow)", "Connecting…"] : ["var(--red)", "Remote is off"];
+  $("#connState").innerHTML = `<span class="dot" style="background:${st[0]}"></span>${st[1]}`;
+}
+
+refresh(); loadActivity(); loadConn();
+setInterval(loadConn, 15000);
+setInterval(refresh, 2000); setInterval(loadActivity, 3000);
+</script>
+</body>
+</html>
