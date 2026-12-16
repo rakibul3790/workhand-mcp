@@ -4,7 +4,7 @@
 # Build:  pyinstaller packaging/workhand.spec --noconfirm
 import os
 
-from PyInstaller.utils.hooks import collect_all, collect_dynamic_libs, collect_submodules
+from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_dynamic_libs, collect_submodules
 
 HERE = SPECPATH  # noqa: F821  (provided by PyInstaller)
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
@@ -12,7 +12,10 @@ ROOT = os.path.abspath(os.path.join(HERE, ".."))
 datas = [(os.path.join(ROOT, "src", "workhand", "ui", "static"), "workhand/ui/static")]
 binaries = []
 hidden = collect_submodules("workhand")
-for pkg in ["webview", "pystray", "pywinauto", "pycaw", "comtypes", "pynput", "mcp", "uvicorn", "websockets", "send2trash"]:
+# mcp: skip its optional CLI (needs typer, not used by Workhand)
+hidden += collect_submodules("mcp", filter=lambda n: not n.startswith("mcp.cli"))
+datas += collect_data_files("mcp")
+for pkg in ["webview", "pystray", "pywinauto", "pycaw", "comtypes", "pynput", "uvicorn", "websockets", "send2trash"]:
     d, b, h = collect_all(pkg)
     datas += d
     binaries += b
@@ -29,7 +32,7 @@ a = Analysis(  # noqa: F821
     binaries=binaries,
     datas=datas,
     hiddenimports=hidden,
-    excludes=["matplotlib", "numpy.tests", "pytest", "IPython"],
+    excludes=["matplotlib", "numpy.tests", "pytest", "IPython", "mcp.cli", "typer"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)  # noqa: F821
